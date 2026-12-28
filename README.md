@@ -1,6 +1,6 @@
 # Analog Meat
 
-An alternate firmware for the Elektron Analog Heat +FX that turns it into an end-of-chain mastering box for live use. It keeps the analog Heat circuit and replaces the other seven effects.
+An alternate firmware for the Elektron Analog Heat +FX, that turns it into an end-of-chain mastering box for live use. It keeps the analog Heat circuit and replaces the other seven effects.
 
 ![The new screens](docs/images/screens.png)
 
@@ -8,21 +8,20 @@ An alternate firmware for the Elektron Analog Heat +FX that turns it into an end
 
 | Effect | Replaces | What it does |
 |---|---|---|
-| TRANSIENTS | Bits | Transient shaper, no threshold |
-| HEAT | | Elektron's own, unchanged |
-| G-EQ | Warble | Four-band EQ after the SSL G series |
-| GLUE | Compressor | Bus compressor after the SSL G series |
-| WIDTH | Bass focus | Stereo width in three bands, with mono bass |
-| DYNAMIC EQ | Chorus | One band that turns down, or up, when it gets loud |
-| SONIC MAX | Delay | Enhancer after the BBE 822A |
+| TRANSIENTS | Bits | Transient shaper |
+| HEAT | | Stock, unchanged |
+| G-EQ | Warble | SSL G series style Four-band EQ (ceredmeat/FLEXMODS) |
+| GLUE | Compressor | SSL G series style bus compressor (ceredmeat/FLEXMODS) |
+| WIDTH | Bass focus | 3-band stereo width control |
+| DYNAMIC EQ | Chorus | Single band dynamic EQ, boost or cut |
+| SONIC MAX | Delay | BBE style enhancer (ceredmeat/FLEXMODS) |
 | LIMITER | Reverb | True-peak limiter, 0.5 to 2 ms look-ahead |
 
 Also:
 
-- **SPECTRUM and LOUDNESS screens.** Hold YES or NO on any page. They show third-octave bands, LUFS, true peak, loudness range and stereo correlation, measured at the outputs.
-- **Little delay.** Only the limiter (its look-ahead) and SONIC MAX's PHASE hold the sound back, 4.3 ms at most for the two together.
-- **A load meter** that a PC can read over USB.
-- **A Christmas ham** in the boot animation.
+- **SPECTRUM and LOUDNESS screens.** Hold YES or NO on any page. They show third-octave bands, LUFS, true peak, loudness range and stereo correlation, measured at the outputs
+- **Delay optimised for live performance** Only the limiter (its look-ahead) and SONIC MAX's PHASE add any delay, 4.3 ms at most for the two together.
+- **A load meter** that a PC can read over USB (elekloader/digihealth)
 
 The controls are explained in the [manual](docs/manual.md).
 
