@@ -17,6 +17,8 @@ A good order to start from: TRANSIENTS, HEAT, G-EQ, GLUE, WIDTH, DYNAMIC EQ, SON
 
 ## TRANSIENTS
 
+![The TRANSIENTS page](images/transients.png)
+
 Makes the start of each hit louder or softer, and the same for what follows it. It has no threshold: a hit counts by how far it stands out from the sound just before it, so it works the same at any volume. It adds no delay.
 
 | Knob | Range |
@@ -40,6 +42,8 @@ Keep it early in the chain, before the compressors flatten the hits. For a softe
 
 ## G-EQ
 
+![The G-EQ page](images/g-eq.png)
+
 A four-band EQ after the SSL G series.
 
 - **Page 1:** one knob per band (LF, LMF, HMF, HF). It opens on gain, -15 to +15 dB. **Click a knob** to change it to that band's frequency, and click again to go back.
@@ -56,6 +60,8 @@ A four-band EQ after the SSL G series.
 | HF | 1.5 to 16 kHz |
 
 ## GLUE
+
+![The GLUE page](images/glue.png)
 
 A bus compressor after the SSL G series, with the knobs where the stock compressor had them.
 
@@ -81,6 +87,8 @@ A bus compressor after the SSL G series, with the knobs where the stock compress
 
 ## WIDTH
 
+![The WIDTH page](images/width.png)
+
 Stereo width in three bands. Only the difference between left and right is changed, so what you hear in mono stays exactly the same, and nothing is delayed.
 
 | Knob | Range |
@@ -101,6 +109,8 @@ Stereo width in three bands. Only the difference between left and right is chang
 Set MONO by ear, then HIGH a little above 100% and MID close to 100%. Keep it before the limiter, because widening raises the peaks.
 
 ## DYNAMIC EQ
+
+![The DYNAMIC EQ page](images/dynamic-eq.png)
 
 Listens to one band of the sound and turns only that band down when it gets loud, or up if you choose. The rest is left alone, and it adds no delay.
 
@@ -132,6 +142,8 @@ Starting points:
 
 ## SONIC MAX
 
+![The SONIC MAX page](images/sonic-max.png)
+
 An enhancer after the BBE 822A Sonic Maximizer. 
 
 | Page 1 | Range |
@@ -155,6 +167,8 @@ An enhancer after the BBE 822A Sonic Maximizer.
 **Match the loudness with OUT**, or it will always seem better. It boosts the top and bottom, so watch the level into whatever comes after it.
 
 ## LIMITER
+
+![The LIMITER page](images/limiter.png)
 
 A true-peak limiter, to catch what the compressors before it are too slow for, such as the first milliseconds of a kick. It delays the sound by up to 2 ms, so the gain is already down when the hit arrives. It also measures the peaks between the samples. Anything still above the ceiling is cut off.
 
@@ -192,9 +206,13 @@ They measure what goes to the outputs: after all effects, and after the preset's
 
 ### SPECTRUM
 
+![The SPECTRUM screen](images/spectrum.png)
+
 31 bars, a third of an octave each, from 20 Hz to 20 kHz. The dotted lines are at -12, -24, -36 and -48 dB. A mark stays at each recent peak for 1.5 s. Top right is the band that is loudest now.
 
 ### LOUDNESS
+
+![The LOUDNESS screen](images/loudness.png)
 
 | Figure | Meaning |
 |---|---|
