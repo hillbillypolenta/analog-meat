@@ -9,7 +9,7 @@
 
 The effects work like the stock ones: open them on the FLOW page or with the FX key, switch them on and off with YES+NO, and move them on FLOW. Hold the main encoder and turn it on an effect's page to jump to another.
 
-A good order to start from: TRANSIENTS, HEAT, G-EQ, GLUE, WIDTH, DYNAMIC EQ, SONIC MAX, LIMITER. Keep the limiter last, because anything after it can raise the peaks again. HEAT also works well near the end, for mild saturation.
+A good order to start from: TRANSIENTS, HEAT, G-EQ, GLUE, WIDTH, DYNAMIC EQ, SONIC MAX, LIMITER. Keep the limiter last, because anything after it can raise the peaks again. HEAT also works well near the end.
 
 - Many knobs also take a click, for the next step or a second setting. Turning a knob slightly while you push it does no harm.
 - Pressing while turning moves in bigger steps, and NO + click resets a knob, as in stock.
@@ -27,12 +27,12 @@ Makes the start of each hit louder or softer, and the same for what follows it. 
 | MIX | 0 to 100% |
 
 - At 0 on ATK, SUS and OUT the sound passes bit for bit.
-- The picture shows the last four seconds: spikes up are louder, down is quieter, with dots every 6 dB. UP and DOWN are the most in the last two seconds, without OUT.
+- The display shows the last four seconds: spikes up are louder, down is quieter, with dots every 6 dB. UP and DOWN are the most in the last two seconds, without OUT.
 
 On a full mix, tested with a made-up loop of kick, snare, hats, bass, chords and melody:
 
 - It mostly reacts to the kick and snare. With ATK at +50% both get about 6 dB, the hats under 1 dB, and between the hits it leaves the sound alone.
-- **It turns the whole mix up or down, not only the drum.** The bass and chords under a kick move with it. So on a full mix start small, around 10 to 30%. On drums alone you can go further.
+- **It turns the whole mix up or down, not only the drums.** The bass and chords under a kick move with it. So on a full mix start small, around 10 to 30%. On drums alone you can go further.
 - Without drums, it reacts to the start of bass and melody notes instead.
 - SUS up brings out the room and the tails, and evens out the level. SUS down makes a loop tighter.
 
@@ -40,7 +40,7 @@ Keep it early in the chain, before the compressors flatten the hits. For a softe
 
 ## G-EQ
 
-A four-band EQ after the SSL G series. It adds no delay.
+A four-band EQ after the SSL G series.
 
 - **Page 1:** one knob per band (LF, LMF, HMF, HF). It opens on gain, -15 to +15 dB. **Click a knob** to change it to that band's frequency, and click again to go back.
 - **Tap YES** on page 1 to change all four at once: to frequency, or back to gain if any knob is showing its frequency.
@@ -57,7 +57,7 @@ A four-band EQ after the SSL G series. It adds no delay.
 
 ## GLUE
 
-A bus compressor after the SSL G series, with the knobs where the stock compressor had them. It adds no delay.
+A bus compressor after the SSL G series, with the knobs where the stock compressor had them.
 
 | Page 1 | Range |
 |---|---|
@@ -76,8 +76,8 @@ A bus compressor after the SSL G series, with the knobs where the stock compress
 - Click ATK, REL, RATIO or SC HPF for the next step. Turning works too.
 - Auto release is quick after a short hit and slow after a long squeeze.
 - The needle shows gain reduction from 0 (right) to 20 dB (left), with the number beside it. The curve shows output against input, and the dot is the sound right now. With MIX below 100%, the needle still shows what the compressor itself does.
-- On our unit a hot signal starts to show reduction with THR at about -13, and 2 to 4 dB of reduction (4:1, 10 ms, Auto) needs about -23, or -17 with HEAT before GLUE. The curve covers -42 to +6 dB.
-- It starts at -20 dB, 10 ms, Auto, 2:1, no make-up.
+- On the tested unit, a hot signal starts to show reduction with THR at about -13, and 2 to 4 dB of reduction (4:1, 10 ms, Auto) needs about -23, or -17 with HEAT before GLUE. The curve covers -42 to +6 dB.
+- Default is -20 dB, 10 ms, Auto, 2:1, no make-up.
 
 ## WIDTH
 
@@ -93,9 +93,9 @@ Stereo width in three bands. Only the difference between left and right is chang
 - 0% is mono, 100% leaves the band as it is, 200% doubles the difference between left and right.
 - Click MONO or SPLIT for the next step.
 - With MONO off and both widths at 100%, the sound passes bit for bit.
-- It starts at MONO 120 Hz, MID 100%, HIGH 100%, SPLIT 3 kHz, so switching it on only makes the bass mono.
+- Default is MONO 120 Hz, MID 100%, HIGH 100%, SPLIT 3 kHz, so switching it on only makes the bass mono.
 - The shape shows the width from 20 Hz to 20 kHz: a thin line is mono, the dots are 100%, the full height is 200%.
-- CORR shows how alike left and right are after WIDTH: +1 is mono, 0 is unrelated. If it stays below 0, a mono system will lose a lot of the sound.
+- CORR shows how alike left and right are after WIDTH: +1 is mono, 0 is unrelated. Negative numbers mean likely phase cancellation issues.
 - It can't make a mono sound wide. There has to be some stereo to widen.
 
 Set MONO by ear, then HIGH a little above 100% and MID close to 100%. Keep it before the limiter, because widening raises the peaks.
@@ -127,12 +127,12 @@ Starting points:
 | For | FREQ | WIDTH | RANGE | SPEED |
 |---|---|---|---|---|
 | Harsh synths or snare | 3 kHz | 1.5 | -4 | 5/150 |
-| Sharp hats | 9 kHz | 2 | -4 | 0.5/40 |
-| Boomy kick or bass | 55 to 100 Hz | 1 | -4 | 15/300 |
+| Sharp hats | 10 kHz | 2 | -4 | 0.5/40 |
+| Boomy kick or bass | 55 to 120 Hz | 1 | -4 | 15/300 |
 
 ## SONIC MAX
 
-An enhancer after the BBE 822A Sonic Maximizer. It turns the top up by how much the music lacks it at that moment, and the bottom up by a fixed amount.
+An enhancer after the BBE 822A Sonic Maximizer. 
 
 | Page 1 | Range |
 |---|---|
@@ -148,7 +148,7 @@ An enhancer after the BBE 822A Sonic Maximizer. It turns the top up by how much 
 | SAT | 0 to 100%: soft saturation. Quiet sounds keep their level, peaks get rounded |
 
 - Click FROM or SPEED for the next step.
-- **PHASE at 0 adds no delay at all.** At 100% the lows come out about 2.3 ms late and 500 Hz about 0.4 ms late. The original goes to 200%; this one stops at 100% because it is for live use.
+- **PHASE at 0 adds no delay at all.** At 100% the lows come out about 2.3 ms late and mids about 0.4 ms late. The original goes to 200%; this one stops at 100% because it is for live use.
 - The curve and the figures show the two boosts right now. The top moves with the music. The three bars are the levels of the bands, -48 to 0 dB, with 0 dB as on GLUE.
 - It starts at PRC 4.0, LOW 3.0, FROM 1.2 kHz, OUT 0 dB, no phase, Mid, no saturation.
 
@@ -166,13 +166,13 @@ A true-peak limiter, to catch what the compressors before it are too slow for, s
 | LOOK | 0.5, 1 or 2 ms: how far it looks ahead, and so its delay |
 
 - Click REL or LOOK for the next step.
-- **LOOK is the whole delay**, and there is none while the limiter is off. With SONIC MAX's PHASE at 100% the lowest notes come out at most 4.3 ms late in all.
-- The more LOOK, the softer the way down. 0.5 ms gives a harder edge.
+- **LOOK is the whole delay**, and there is none while the limiter is off. With SONIC MAX's PHASE at 100% the maximum delay is 4.3ms for both together.
+- The more LOOK, the softer the gain reduction 0.5 ms gives a harder edge.
 - REL on Auto lets go in about 0.1 s after a single hit and slower after a long squeeze. The short fixed times are louder but roughen low notes: 6 dB off a steady 50 Hz tone gives 3% distortion at 20 ms, 0.8% at 100 ms and 0.3% on Auto.
-- The picture shows the last four seconds of gain reduction, hanging from the top, with dots every 3 dB. GR is the reduction now, MAX the most in the last two seconds.
+- The display shows the last four seconds of gain reduction, hanging from the top, with dots every 3 dB. GR is the reduction now, MAX the most in the last two seconds.
 - It starts at GAIN 0, CEIL -6.0 dB, REL Auto, LOOK 2 ms.
 
-To set it up, play the kick and turn CEIL down until the picture shows short spikes on the hits and nothing between them. Use GAIN only if you want it louder. Changing LOOK or switching the limiter on and off shifts the sound by up to 2 ms, faded over 5 ms, so do that between songs.
+To set it up, play your material and turn CEIL down until the picture shows short spikes on the hits and nothing between them. Use GAIN only if you want it louder. Changing LOOK or switching the limiter on and off shifts the sound by up to 2 ms, faded over 5 ms, so not recommended to enabled/disable when live.
 
 ## SPECTRUM and LOUDNESS
 
@@ -207,7 +207,7 @@ They measure what goes to the outputs: after all effects, and after the preset's
 | LRA | Loudness range since the last reset: how far quiet and loud passages are apart. It needs a minute or more to say much |
 | CORR and the line | Stereo correlation: +1 is mono, 0 very wide, below 0 gets lost in mono |
 
-It keeps measuring when the screen is closed. Push a knob at the start of a set.
+Click an encoder to reset the history graph. It keeps measuring when the screen is closed.
 
 The loudness follows ITU-R BS.1770 and EBU R 128. In tests it was within 0.2 dB of the exact figure, and it passes the EBU's gating and loudness range cases we ran. This is not a certified meter: a recording made after the volume knob and another converter can read differently by a fixed amount.
 
