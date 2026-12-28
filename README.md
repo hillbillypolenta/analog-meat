@@ -36,7 +36,9 @@ The controls are explained in the [manual](docs/manual.md).
 
 There is no Elektron firmware in this repo, and no ready-made file to install. You build one from your own copy of the stock OS.
 
-You need:
+**In your browser:** open the [web builder](https://hillbillypolenta.github.io/analog-meat/), choose your stock file and save the result. Nothing is uploaded.
+
+**Or with the script**, which makes the same file. You need:
 
 - Python 3
 - The stock file `Analog-Heat+FX_OS1.02.syx`, from Elektron. Only this version works. Its SHA-256 is `85abe773c9e2284cd1b2aaaf1f599ec0f800f56f4b34127214fe998f1a2cfe63`
@@ -58,6 +60,7 @@ Next: [install it](docs/installing.md), then read the [manual](docs/manual.md).
 | `src/` | our source, C and ColdFire assembly |
 | `prebuilt/` | `src/` compiled, so you don't need a compiler |
 | `tests/` | PC tests of the sound: `python3 tests/run.py` |
+| `docs/index.html` | the web builder, with `builder.js`, `elektron.js` and `patch.json` |
 | `tools/` | `healthlog.py` reads the load meter; `check.py` tests a build in an emulator |
 | `docs/` | [manual](docs/manual.md), [installing](docs/installing.md), [developing](docs/developing.md), [notes on OS 1.02](docs/os102.md) |
 

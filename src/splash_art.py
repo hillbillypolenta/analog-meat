@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
 """The Christmas ham for the boot animation, drawn from curves: our own artwork.
-Run it to write splash_art.h; with --plain, without the words.
+Run it to write splash_art.h, and docs/images/ham.svg for the web page; with
+--plain, splash_art.h without the words.
 
 leg() gives two bitmaps, picture and mask, [y][x] with y = 0 at the top.
 `fizz` (0 to 1) is how much of the skin's shading is still noise."""
@@ -118,6 +119,21 @@ def pack(rows):
     return out
 
 
+def svg(rows):
+    runs = []
+    for y, row in enumerate(rows):
+        x = 0
+        while x < W:
+            n = 0
+            while x + n < W and row[x + n]:
+                n += 1
+            if n:
+                runs.append('M%d %dh%dv1h-%dz' % (x, y, n, n))
+            x += n + 1
+    return ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %d %d" shape-rendering="crispEdges">'
+            '<path fill="#fff" d="%s"/></svg>\n' % (W, len(rows), ''.join(runs)))
+
+
 def main():
     plain = '--plain' in sys.argv
     pictures, masks = [], []
@@ -133,7 +149,11 @@ def main():
     def table(name, lists):
         body = ',\n'.join('  { ' + ', '.join('%#x' % v for v in a) + ' }' for a in lists)
         return 'static const uint32_t %s[%d][%d] = {\n%s\n};\n' % (name, len(lists), len(lists[0]), body)
-    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'splash_art.h'), 'w') as f:
+    here = os.path.dirname(os.path.abspath(__file__))
+    if not plain:
+        with open(os.path.join(here, '..', 'docs', 'images', 'ham.svg'), 'w') as f:
+            f.write(svg(p))
+    with open(os.path.join(here, 'splash_art.h'), 'w') as f:
         f.write('/* SPDX-License-Identifier: GPL-2.0-or-later */\n/* Written by splash_art.py. */\n'
                 'enum { WIDE = %d, HIGH = %d, WORDS = %d, RISING = %d, SETTLING = %d };\n'
                 % (W, high, (high + 31) // 32, RISING, len(SETTLING)))

@@ -13,9 +13,18 @@ After editing `src/`, add `--assemble` to the usual command. It needs `m68k-linu
 | `--trap` | with illegal instructions in all freed code, to catch stray calls |
 | `--test-effect SLOT` | empty, with a -6 dB trim in one slot, and traps |
 
+## The web builder
+
+`docs/` is also a web page (GitHub Pages: Settings > Pages, deploy from a branch, `main`, `/docs`). `builder.js` does what `build.py` does, with the data in `patch.json`, and refuses to hand out a file whose SHA-256 differs from the one `build.py` made. So after any change to the firmware, write that data again and commit it too:
+
+    python3 build.py --tool ... --stock ... --out analog-meat.syx --web docs/patch.json
+
+`patch.json` holds only our bytes and where they go. To try the page locally: `python3 -m http.server -d docs`, then open http://localhost:8000.
+
 ## Test
 
 - `python3 tests/run.py` compiles the audio parts for the PC and tests them: response, noise, clicks, overload, levels, loudness cases. It needs gcc and numpy, and takes about 15 seconds. `-v` shows the figures.
+- `node tests/test_web.mjs` tests the web builder and tells you if `docs/patch.json` is older than `prebuilt/`. Add the path of your stock file to make the whole firmware too. It needs Node 22.
 - `tools/check.py` runs a whole build in [digiemu](https://github.com/elekloader/digiemu) and compares it with stock: container, bootloader, start-up, every button and knob, timing. Check out digiemu at `6f2d619`, apply `tools/digiemu-heat-fx.patch` with `git am`, install its patched Unicorn (`tools/install-patched-unicorn.sh` there), and from the digiemu folder run
 
       .venv/bin/python path/to/tools/check.py BUILD.syx --stock STOCK.syx --work SOME_DIR

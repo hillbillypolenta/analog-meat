@@ -19,6 +19,7 @@ For development: --empty builds the scaffold alone, five empty slots; --keep-fx
 is the stock OS plus the load meter; --trap and --test-effect are test builds.
 """
 import argparse
+import base64
 import hashlib
 import json
 import os
@@ -353,6 +354,31 @@ def patch_main(main, blob, fx, sym, fill, effects):
     return bytes(data)
 
 
+def write_web(path, stock, patched, result):
+    """Write what docs/builder.js needs to make the same file: areas to fill,
+    then bytes to write. It holds only our bytes, none of the stock ones."""
+    fills = [(lo, hi, RTS) for lo, hi in FREE + [COMPRESSOR]] + [(*NOISE, b'\0')]
+    data = bytearray(stock)
+    ours = bytearray(len(data))
+    for lo, hi, fill in fills:
+        data[lo - LOAD:hi - LOAD] = fill * ((hi - lo) // len(fill))
+    for lo, hi in [(lo, hi) for lo, hi, _ in fills] + [HEALTH]:
+        ours[lo - LOAD:hi - LOAD] = b'\1' * (hi - lo)
+    spans = []
+    for i in (i for i in range(len(data)) if data[i] != patched[i]):
+        # Go on over a short gap, but never over stock bytes.
+        if spans and i - spans[-1][1] <= 16 and all(ours[spans[-1][1]:i]):
+            spans[-1][1] = i + 1
+        else:
+            spans.append([i, i + 1])
+    with open(path, 'w') as f:
+        json.dump({'stock': STOCK_SYX, 'result': hashlib.sha256(result).hexdigest(), 'load': LOAD,
+                   'fills': [(lo, hi, list(fill)) for lo, hi, fill in fills],
+                   'writes': [(LOAD + lo, base64.b64encode(patched[lo:hi]).decode())
+                              for lo, hi in spans]}, f, indent=0)
+        f.write('\n')
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     p.add_argument('--tool', required=True, help='elektron-firmware-tool program')
@@ -360,6 +386,8 @@ def main():
     p.add_argument('--out', required=True, help='.syx to write')
     p.add_argument('--main-out', help='also write the patched MAIN OS section')
     p.add_argument('--assemble', action='store_true', help='compile src/ and update prebuilt/')
+    p.add_argument('--web', metavar='FILE',
+                   help='also write the web builder\'s data, docs/patch.json')
     kind = p.add_mutually_exclusive_group()
     kind.add_argument('--empty', action='store_true',
                       help='only remove the stock effects: five empty slots')
@@ -375,6 +403,8 @@ def main():
     a.health = not a.no_health
     if a.keep_fx and (a.no_health or a.trap):
         p.error('--keep-fx goes with neither --no-health nor --trap')
+    if a.web and (a.no_health or a.trap or not a.effects):
+        p.error('--web is for the full build only')
 
     stock = open(a.stock, 'rb').read()
     if hashlib.sha256(stock).hexdigest() != STOCK_SYX:
@@ -422,7 +452,7 @@ def main():
 
         before = sections(a.stock, 'stock')
         name = next(n for n in before if n.startswith('section_3'))
-        patched = before[name]
+        patched = stock_main = before[name]
         if not a.keep_fx:
             patched = patch_main(patched, blob, fx, sym, fill, a.effects)
         if a.health:
@@ -439,6 +469,8 @@ def main():
             sys.exit('the built file has a bad checksum')
     if a.main_out:
         open(a.main_out, 'wb').write(patched)
+    if a.web:
+        write_web(a.web, stock_main, patched, open(a.out, 'rb').read())
     print('%s: %d bytes, sha256 %s' % (a.out, os.path.getsize(a.out), hashlib.sha256(
         open(a.out, 'rb').read()).hexdigest()))
     if a.health:

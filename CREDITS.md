@@ -1,6 +1,6 @@
 # Credits
 
-All of our source is GPL-2.0-or-later. Keep that licence and this list with it. File names are those in `src/` unless a path is given. `prebuilt/` is the same source, compiled.
+All of our source is GPL-2.0-or-later, except `docs/elektron.js` (MIT). Keep that licence and this list with it. File names are those in `src/` unless a path is given. `prebuilt/` is the same source, compiled.
 
 | Part | Files | Comes from |
 |---|---|---|
@@ -17,6 +17,8 @@ All of our source is GPL-2.0-or-later. Keep that licence and this list with it. 
 | Decibel helpers | `log2.h` | Written for this project, except the curve in `log2q`, after FLEXMODS' GLUE. Used by GLUE, SONIC MAX, the limiter, the transient shaper, the dynamic EQ and the meters |
 | Load meter | `health.s`, `tools/healthlog.py` | Ported from DigiHealth, GPL-2.0-or-later |
 | Slots, preset guard, page code, build and check scripts | `slots.s`, `ui.c`, `ui.h`, `os102.h`, `build.py`, `tools/check.py`, `tests/` | Written for this project by Claude |
+| Web builder | `docs/index.html`, `docs/builder.js`, `docs/patch.json`, `tests/test_web.mjs` | Written for this project by Claude |
+| Unpacking and packing in the browser | `docs/elektron.js` | Ported to JavaScript from elektron-firmware-tool (https://github.com/mischa85/elektron-firmware-tool), MIT licence, copyright (c) 2026 Marcel Bierling. The licence text is in the file, which stays under it |
 | Emulator support for the +FX | `tools/digiemu-heat-fx.patch` | Written for this project by Claude, for digiemu (GPL-2.0-or-later), and under the same licence |
 
 - FLEXMODS: https://github.com/ceredmeat/FLEXMODS

@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: GPL-2.0-or-later -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Analog Meat builder</title>
+<meta name="description" content="Make the Analog Meat firmware for the Elektron Analog Heat +FX from your own copy of the stock OS, in your browser.">
+<link rel="icon" href="images/ham.svg">
+<style>
+:root {
+  color-scheme: light dark;
+  --paper: light-dark(#f6e3da, #221214);
+  --card: light-dark(#fdf5f0, #2f1a1c);
+  --ink: light-dark(#35100f, #f7e4dc);
+  --soft: light-dark(#75443f, #cfa59c);
+  --line: light-dark(#d9afa3, #5d3536);
+  --red: light-dark(#a51c1f, #f0817a);
+  --on-red: light-dark(#fff, #2a0c0d);
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; padding: 2rem 1.25rem 4rem;
+  background: var(--paper); color: var(--ink);
+  font: 1.0625rem/1.55 system-ui, sans-serif;
+}
+main { max-width: 42rem; margin: 0 auto; }
+a { color: var(--red); text-underline-offset: .15em; }
+h1 { margin: 0; background: #000; border-radius: .5rem; padding: 1.5rem; }
+h1 img { display: block; width: min(100%, 312px); margin: 0 auto; }
+h2 { font-size: 1.25rem; line-height: 1.3; margin: 0 0 .4rem; }
+p { margin: 0 0 .75rem; }
+.lead { font-size: 1.2rem; line-height: 1.45; margin: 1.5rem 0; text-wrap: pretty; }
+ol { list-style: none; counter-reset: step; margin: 0; padding: 0; }
+ol > li {
+  counter-increment: step; position: relative;
+  border-top: 1px solid var(--line); padding: 1.4rem 0 1.4rem 3.25rem;
+}
+ol > li::before {
+  content: counter(step); position: absolute; left: 0; top: 1.3rem;
+  width: 2.1rem; height: 2.1rem; border: 2px solid var(--red); border-radius: 50%;
+  color: var(--red); font-weight: 700; display: grid; place-items: center;
+}
+li > :last-child { margin-bottom: 0; }
+.drop {
+  display: block; border: 2px dashed var(--line); border-radius: .5rem;
+  background: var(--card); padding: 1.6rem 1.25rem; text-align: center; cursor: pointer;
+}
+.drop:hover, .over .drop { border-color: var(--red); }
+.drop:focus-within { outline: 3px solid var(--red); outline-offset: 2px; }
+.drop b { color: var(--red); text-decoration: underline; text-underline-offset: .15em; }
+.drop input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.busy .drop { cursor: default; opacity: .55; }
+progress { width: 100%; height: .8rem; accent-color: var(--red); display: block; margin-top: .4rem; }
+#status { margin-top: 1rem; }
+.bad { border-left: 4px solid var(--red); padding-left: .9rem; }
+.button {
+  display: inline-block; background: var(--red); color: var(--on-red); font-weight: 700;
+  padding: .7rem 1.3rem; border-radius: .4rem; text-decoration: none;
+}
+.button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+footer { border-top: 1px solid var(--line); padding-top: 1.4rem; color: var(--soft); font-size: .95rem; }
+[hidden] { display: none !important; }
+@media (max-width: 30rem) { ol > li { padding-left: 0; } ol > li::before { position: static; margin-bottom: .6rem; } }
+</style>
+</head>
+<body>
+<main>
+  <h1><img src="images/ham.svg" width="312" height="232" alt="Analog Meat"></h1>
+  <p class="lead">Build the <a href="https://github.com/hillbillypolenta/analog-meat">Analog Meat</a> firmware for the Elektron Analog Heat +FX from your own copy of the stock OS. It all happens in your browser, and your file is not uploaded anywhere.</p>
+  <ol>
+    <li>
+      <h2>Get the stock OS</h2>
+      <p>Download Analog Heat +FX <strong>OS 1.02</strong> from <a href="https://www.elektron.se/support-downloads/analog-heat-fx">Elektron’s support page</a>, and unzip it if it comes as a zip. No other version works.</p>
+    </li>
+    <li>
+      <h2>Choose the file</h2>
+      <label class="drop"><input type="file" id="file"><b>Choose the .syx file</b> or drop it here</label>
+      <div id="status" hidden>
+        <div id="working"><label for="bar">Building. This takes up to a minute.</label><progress id="bar" max="1" value="0"></progress></div>
+        <p id="problem" class="bad" role="alert" hidden></p>
+      </div>
+      <noscript><p class="bad">This page needs JavaScript to build the file.</p></noscript>
+    </li>
+    <li>
+      <h2>Save and install it</h2>
+      <div id="ready" role="status" hidden>
+        <p>Your firmware is ready. It is identical, byte for byte, to the build we run on our own +FX.</p>
+        <p><a class="button" id="save" download="analog-meat.syx">Save analog-meat.syx</a></p>
+      </div>
+      <p>Before you install, read <a href="https://github.com/hillbillypolenta/analog-meat/blob/main/docs/installing.md">how to install it</a> and practise the recovery with the stock file. If a build doesn’t start, you need a DIN MIDI interface to get back.</p>
+      <p>This is unofficial and at your own risk, and it may affect your warranty. Back up your presets first: the settings of the seven replaced effects are not carried over.</p>
+      <p>Please don’t share the finished file, because it contains Elektron’s code. Share this page instead.</p>
+    </li>
+  </ol>
+  <footer>
+    <p>What the new effects do is in the <a href="https://github.com/hillbillypolenta/analog-meat/blob/main/docs/manual.md">manual</a>. The source and <a href="https://github.com/hillbillypolenta/analog-meat/blob/main/CREDITS.md">credits</a> are on GitHub, under GPL-2.0-or-later.</p>
+    <p>Not affiliated with or endorsed by Elektron.</p>
+  </footer>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+let worker = null;
+
+function finish(problem) {
+  worker?.terminate();
+  worker = null;
+  document.body.classList.remove('busy');
+  $('file').disabled = false;
+  $('file').value = '';
+  $('working').hidden = true;
+  $('problem').hidden = !problem;
+  $('problem').textContent = problem || '';
+  $('status').hidden = !problem;
+}
+
+async function start(file) {
+  if (!file || worker) return;
+  worker = new Worker('builder.js', { type: 'module' });
+  document.body.classList.add('busy');
+  $('file').disabled = true;
+  $('ready').hidden = $('problem').hidden = true;
+  $('status').hidden = $('working').hidden = false;
+  $('bar').value = 0;
+  if ($('save').href) URL.revokeObjectURL($('save').href);
+  const wrong = (why) => finish('The build failed, and there is no file to install: ' + why
+    + '. Reload the page and try again, or try another browser.');
+  worker.onerror = () => wrong('the builder could not start');
+  worker.onmessage = ({ data }) => {
+    if (data.done !== undefined) {
+      $('bar').value = data.done;
+    } else if (data.made) {
+      $('save').href = URL.createObjectURL(new Blob([data.made], { type: 'application/octet-stream' }));
+      finish();
+      $('ready').hidden = false;
+      $('save').focus();
+    } else if (data.wrongFile) {
+      finish(data.error);
+    } else {
+      wrong(data.error);
+    }
+  };
+  try {
+    worker.postMessage(new Uint8Array(await file.arrayBuffer()));
+  } catch {
+    wrong('the file could not be read');
+  }
+}
+
+$('file').onchange = (e) => start(e.target.files[0]);
+addEventListener('dragover', (e) => { e.preventDefault(); document.body.classList.add('over'); });
+addEventListener('dragleave', (e) => { if (!e.relatedTarget) document.body.classList.remove('over'); });
+addEventListener('drop', (e) => {
+  e.preventDefault();
+  document.body.classList.remove('over');
+  start(e.dataTransfer.files[0]);
+});
+</script>
+</body>
+</html>
