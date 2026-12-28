@@ -1,0 +1,10 @@
+# Elektron's firmware, and anything built from it, stays out of this repo.
+*.syx
+*.snap
+*.bin
+!prebuilt/*.bin
+# load logs, compiled tests, Python leftovers
+heat-load-*.csv
+*.so
+*.o
+__pycache__/

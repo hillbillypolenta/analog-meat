@@ -1,0 +1,573 @@
+From f67ecd47b2c3b852727a1dd3bfb45c8c9a9f3284 Mon Sep 17 00:00:00 2001
+From: hillbillypolenta <108473840+hillbillypolenta@users.noreply.github.com>
+Date: Sun, 27 Dec 2026 10:15:59 +0000
+Subject: [PATCH 1/5] Analog Heat +FX: boot OS 1.02 headless to its idle task
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+---
+ devices/analog-heat-fx.toml | 27 +++++++++++++++++++++++++++
+ emu/dspboot.py              | 10 +++++++++-
+ emu/heatboard.py            | 18 ++++++++++++++++++
+ emu/longrun.py              |  7 ++++++-
+ emu/spiboot.py              | 23 +++++++++++++++++++++++
+ emu/symbols.py              |  8 +++++---
+ 6 files changed, 88 insertions(+), 5 deletions(-)
+ create mode 100644 devices/analog-heat-fx.toml
+ create mode 100644 emu/heatboard.py
+ create mode 100644 emu/spiboot.py
+
+diff --git a/devices/analog-heat-fx.toml b/devices/analog-heat-fx.toml
+new file mode 100644
+index 0000000..f296bb6
+--- /dev/null
++++ b/devices/analog-heat-fx.toml
+@@ -0,0 +1,27 @@
++# Elektron Analog Heat +FX. Headless: the panel is not mapped yet.
++
++[device]
++name = "Analog Heat +FX"
++short = "ahfx"
++sysex_id = 0x13
++os_stream_id = 0x0e
++
++[[firmware]]
++version = "1.02"
++sha256 = "85abe773c9e2284cd1b2aaaf1f599ec0f800f56f4b34127214fe998f1a2cfe63"
++filename = "Analog-Heat+FX_OS1.02.syx"
++
++[card]
++ekfs = false
++
++[panel]
++linear_channels = 0
++encoders = 0
++
++# The bootstrap reads the OS container at 0x10000 (measured by running it).
++[boot]
++container_at = 0x10000
++
++# The OS's stack top is 0x44000000 and its uncached window starts there.
++[memory]
++ddr_mb = 64
+diff --git a/emu/dspboot.py b/emu/dspboot.py
+index b32fd8e..8b9aec2 100644
+--- a/emu/dspboot.py
++++ b/emu/dspboot.py
+@@ -297,7 +297,8 @@ def run(syx_path, main_img, limit=120_000_000, tick_vec=32, tick_every=20000,
+ 
+         def scoped(addr, fn):
+             m.uc.hook_add(UC_HOOK_CODE, lambda uc, a, s, d: fn(uc), begin=addr, end=addr)
+-        scoped(profile.flash_read, do_flash_read)
++        if profile.flash_read is not None:
++            scoped(profile.flash_read, do_flash_read)
+         for site in call_sites:
+             m.uc.hook_add(UC_HOOK_CODE, (lambda s: lambda uc, a, sz, d: do_transport_call(s))(site),
+                           begin=site, end=site)
+@@ -389,6 +390,13 @@ def run(syx_path, main_img, limit=120_000_000, tick_vec=32, tick_every=20000,
+     from emu import modelboard
+     m.modelboard = modelboard.install(m, None, profile)
+ 
++    if profile.flash_read is None:
++        # No flash routine to stand in for: run the OS's own driver against
++        # the bootstrap's flash model instead (Analog Heat +FX).
++        from emu import spiboot
++        m.spi = spiboot.install(m, syx_path)
++        from emu import heatboard
++        heatboard.install(m)
+     m.install_mmio()
+     m.install_exceptions()
+     if resume_from:
+diff --git a/emu/heatboard.py b/emu/heatboard.py
+new file mode 100644
+index 0000000..dc021f8
+--- /dev/null
++++ b/emu/heatboard.py
+@@ -0,0 +1,18 @@
++"""What the Analog Heat +FX's board adds. Installed by emu/dspboot.py and
++emu/longrun.py for that image only. The FPGA is not modelled: its registers
++read as whatever is needed to let the OS carry on, nothing more."""
++import struct
++
++from unicorn import UC_HOOK_MEM_READ
++
++PIT1 = 0xFC084000
++
++
++def install(m):
++    # The busy-wait delay (0x4007a78c) counts PIT1 wraps by polling PIF, as
++    # on the Models: read as set, every delay is instant.
++    def pit1(uc, typ, addr, size, value, data):
++        v = struct.unpack('>H', uc.mem_read(PIT1, 2))[0]
++        uc.mem_write(PIT1, struct.pack('>H', v | 4))
++    m.ensure(PIT1)
++    m.uc.hook_add(UC_HOOK_MEM_READ, pit1, begin=PIT1, end=PIT1 + 1)
+diff --git a/emu/longrun.py b/emu/longrun.py
+index e5cc2da..0401d85 100644
+--- a/emu/longrun.py
++++ b/emu/longrun.py
+@@ -414,7 +414,12 @@ def build(snapshot, send=b'', syx=None, isa='scoped',
+         if not ev['switch_seq'] or ev['switch_seq'][-1] != tcb:
+             ev['switch_seq'].append(tcb)
+ 
+-    at(profile.flash_read, flash_read)
++    maybe_at(profile.flash_read, flash_read)
++    if profile.flash_read is None:
++        from emu import spiboot
++        m.spi = spiboot.install(m, syx or config.firmware())
++        from emu import heatboard
++        heatboard.install(m)
+     def completion_kick(uc, a, s, d):
+         ev['stand_ins']['completion_sem'] += 1
+         uc.mem_write(profile.completion_sem, struct.pack('>I', 1))
+diff --git a/emu/spiboot.py b/emu/spiboot.py
+new file mode 100644
+index 0000000..d3a15ee
+--- /dev/null
++++ b/emu/spiboot.py
+@@ -0,0 +1,23 @@
++"""The SPI flash behind DSPI0 for an OS whose own flash driver runs for real.
++
++Most products' flash routine is stood in for (symbols.flash_read). The Analog
++Heat +FX's driver polls DSPI0, which emu/bootrom.py already models for the
++bootstrap, so the same model serves the OS unchanged. Writes stay in memory.
++"""
++
++
++def install(m, syx_path):
++    from emu import device
++    from emu.bootrom import CONTAINER_AT, DSPI0, FLASH_PCS, Dspi, SpiFlash, flash_image
++    try:
++        dev, _ = device.identify(syx_path)
++    except device.DeviceError:
++        dev = None
++    at = getattr(dev, 'container_at', None) or CONTAINER_AT
++    m.mmio.pop(DSPI0 + 0x2C, None)
++    flash = SpiFlash(flash_image(syx_path, container_at=at))
++    dspi = Dspi(m, devices={FLASH_PCS: flash})
++    # The bootstrap leaves the module running.
++    dspi.mcr = 0x80000000
++    dspi.ctar = [0x38000000] * 8
++    return dspi
+diff --git a/emu/symbols.py b/emu/symbols.py
+index b0557ef..1a2bb85 100644
+--- a/emu/symbols.py
++++ b/emu/symbols.py
+@@ -80,7 +80,7 @@ LOAD_ADDR = 0x40000400   # both known builds load MAIN OS here (see emu.config)
+ DATA_HI = 0x48000000
+ 
+ REQUIRED = frozenset({
+-    'entry', 'flash_read', 'pend_call', 'completion_sem', 'depack_copy',
++    'entry', 'pend_call', 'completion_sem', 'depack_copy',
+     'task_start', 'sem_pend',
+ })
+ 
+@@ -642,7 +642,9 @@ def _shape_match(data, shape):
+ SYMBOLS = [
+     ('entry', AnyOf(Sig(H(24, '0-3,6-9,18-21', '10:2e7c4800', 'f975914f1a2c697ea81bb9d1041a7b41'),
+                         hi=DATA_HI),
+-                    Fixed(0x400004e8, verify=H(7, '', '3:0423d040', '458f9c248e6916110a73748092cdd97f'))), True),
++                    Fixed(0x400004e8, verify=H(7, '', '3:0423d040', '458f9c248e6916110a73748092cdd97f')),
++                    # Analog Heat +FX 1.02: a 64 MB board, so the stack top differs.
++                    Sig(H(24, '6-9', '10:2e7c4400', 'b8a5cce3f149e326cafa24a1ee03f01a'), hi=DATA_HI)), True),
+     ('task_create', AnyOf(Sig(H(24, '', '3:0c72fcc2', 'c6356aeb22015cf6d412e5b513fb2b66'),
+                               hi=DATA_HI),
+                           Fixed(0x400015ac, verify=H(8, '', '3:0c72fcc2', '95fd4cf079667d8c430c34aaf331c232'))), False),
+@@ -711,7 +713,7 @@ SYMBOLS = [
+     # here is its whole calling convention -- stack frame setup through the
+     # tail jump -- which happens to need no masking at all: none of these 24
+     # bytes are an inlined address into the loaded image.
+-    ('flash_read', Sig(H(24, '', '19:184ebaf7', '711360ae35a3158a4d062f7dda98dbe4')), True),
++    ('flash_read', Sig(H(24, '', '19:184ebaf7', '711360ae35a3158a4d062f7dda98dbe4')), False),
+ 
+     # panel_diff: the double-buffer diff/flush/swap (see panel.py). Its own
+     # 16-byte opening sequence embeds one inlined pointer -- the FRONT buffer
+-- 
+2.43.0
+
+
+From c13f0f70292873efd93bc0e5214c9f7106058d2c Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 27 Dec 2026 10:24:22 +0000
+Subject: [PATCH 2/5] Analog Heat +FX: audio DMA profile and DSPI1 stand-in;
+ audio blocks run at 48 kHz
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+---
+ devices/analog-heat-fx.toml |  7 +++++++
+ emu/heatboard.py            |  8 ++++++++
+ emu/ssi.py                  | 12 +++++++++++-
+ 3 files changed, 26 insertions(+), 1 deletion(-)
+
+diff --git a/devices/analog-heat-fx.toml b/devices/analog-heat-fx.toml
+index f296bb6..9ad47a5 100644
+--- a/devices/analog-heat-fx.toml
++++ b/devices/analog-heat-fx.toml
+@@ -25,3 +25,10 @@ container_at = 0x10000
+ # The OS's stack top is 0x44000000 and its uncached window starts there.
+ [memory]
+ ddr_mb = 64
++
++[audio]
++ssi_profile = "heat-fx"
++request_hz = 48000
++rate = 48000
++sample_bits = 24
++ips = 64000000
+diff --git a/emu/heatboard.py b/emu/heatboard.py
+index dc021f8..5ce9501 100644
+--- a/emu/heatboard.py
++++ b/emu/heatboard.py
+@@ -6,6 +6,7 @@ import struct
+ from unicorn import UC_HOOK_MEM_READ
+ 
+ PIT1 = 0xFC084000
++DSPI1_SR = 0xFC03C02C
+ 
+ 
+ def install(m):
+@@ -16,3 +17,10 @@ def install(m):
+         uc.mem_write(PIT1, struct.pack('>H', v | 4))
+     m.ensure(PIT1)
+     m.uc.hook_add(UC_HOOK_MEM_READ, pit1, begin=PIT1, end=PIT1 + 1)
++
++    # DSPI1 feeds the analog board's control words (eDMA channel 15). Nothing
++    # is modelled behind it: every transfer is over at once (EOQF, TCF).
++    def dspi1_sr(uc, typ, addr, size, value, data):
++        uc.mem_write(DSPI1_SR, struct.pack('>I', 0x92000000))
++    m.ensure(DSPI1_SR)
++    m.uc.hook_add(UC_HOOK_MEM_READ, dspi1_sr, begin=DSPI1_SR, end=DSPI1_SR + 3)
+diff --git a/emu/ssi.py b/emu/ssi.py
+index cdeec0d..9c9ea49 100644
+--- a/emu/ssi.py
++++ b/emu/ssi.py
+@@ -107,7 +107,17 @@ MODELS = Profile(
+     csr_mask=0x16,
+ )
+ 
+-PROFILES = {p.name: p for p in (DIGITAKT2, MK1, MODELS)}
++# Analog Heat +FX (0x4000161c in OS 1.02): the Digitakt mk1's SSI1 and eDMA
++# channels, with four 32-bit slots a frame -- the main pair and the pair that
++# goes through the analog circuit.
++HEATFX = Profile(
++    'heat-fx', 52, 54, 0xFC0C8008, 0xFC0C8000, 172, 174,
++    legacy={52: (0xFC0C8008, 0x0202, 0, 16, 4, 0x06),
++            54: (0xFC0C8000, 0x0202, 4, 16, 0, 0x06)},
++    csr_mask=0x16,
++)
++
++PROFILES = {p.name: p for p in (DIGITAKT2, MK1, MODELS, HEATFX)}
+ 
+ 
+ def _signed(value, bits):
+-- 
+2.43.0
+
+
+From c79c9adced12a381495450807ab626ab72b9eb31 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 27 Dec 2026 10:29:31 +0000
+Subject: [PATCH 3/5] Analog Heat +FX: ignore writes at address 0, reach the
+ main screen
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+---
+ emu/heatboard.py      | 9 +++++++++
+ tests/test_device.py  | 6 ++++--
+ tests/test_release.py | 3 ++-
+ 3 files changed, 15 insertions(+), 3 deletions(-)
+
+diff --git a/emu/heatboard.py b/emu/heatboard.py
+index 5ce9501..fc1502b 100644
+--- a/emu/heatboard.py
++++ b/emu/heatboard.py
+@@ -24,3 +24,12 @@ def install(m):
+         uc.mem_write(DSPI1_SR, struct.pack('>I', 0x92000000))
+     m.ensure(DSPI1_SR)
+     m.uc.hook_add(UC_HOOK_MEM_READ, dspi1_sr, begin=DSPI1_SR, end=DSPI1_SR + 3)
++
++    # Nothing writable is assumed at address 0. OS 1.02 copies element 0 of a
++    # still-empty menu list while building the settings menu (0x400698be); its
++    # stale "reference count" pointer is -1, so the count it adjusts is at 3.
++    # In plain memory that count reaches one and the OS calls through zero.
++    def low_read(uc, typ, addr, size, value, data):
++        uc.mem_write(addr & ~3, bytes(8))
++    m.ensure(0)
++    m.uc.hook_add(UC_HOOK_MEM_READ, low_read, begin=0, end=0xFF)
+diff --git a/tests/test_device.py b/tests/test_device.py
+index 993b066..4429d6b 100644
+--- a/tests/test_device.py
++++ b/tests/test_device.py
+@@ -226,11 +226,13 @@ class ShippedDeviceFilesTest(unittest.TestCase):
+ 
+     def test_every_shipped_product_is_present(self):
+         # Three since the mk1 port added devices/digitakt.toml, four since
+-        # devices/digitone.toml, six since the Model:Cycles and Model:Samples.
++        # devices/digitone.toml, six since the Model:Cycles and Model:Samples,
++        # seven since the Analog Heat +FX.
+         # This used to read "both products" and assert the two Digitakt II-era
+         # ones.
+         names = sorted(d.name for d in self.devices)
+-        self.assertEqual(names, ['Digitakt', 'Digitakt II', 'Digitone',
++        self.assertEqual(names, ['Analog Heat +FX', 'Digitakt',
++                                 'Digitakt II', 'Digitone',
+                                  'Digitone II', 'Model:Cycles',
+                                  'Model:Samples'])
+ 
+diff --git a/tests/test_release.py b/tests/test_release.py
+index cc01da9..e8359d3 100755
+--- a/tests/test_release.py
++++ b/tests/test_release.py
+@@ -467,7 +467,8 @@ class DeviceIdsTest(Tmp):
+     def test_shipped_device_files_carry_product_ids(self):
+         ids = {d.name: (d.sysex_id, d.os_stream_id)
+                for d in device.load_all(DEVICES)}
+-        self.assertEqual(ids, {'Digitakt': (0x0A, 0x05),
++        self.assertEqual(ids, {'Analog Heat +FX': (0x13, 0x0E),
++                               'Digitakt': (0x0A, 0x05),
+                                'Digitakt II': (0x14, 0x0F),
+                                'Digitone': (0x0D, 0x08),
+                                'Digitone II': (0x15, 0x10),
+-- 
+2.43.0
+
+
+From 7c9c6edc91aa5064949aebfa5ddc50c21347ad43 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 27 Dec 2026 10:40:21 +0000
+Subject: [PATCH 4/5] Analog Heat +FX: place a patched image by its SysEx
+ product byte
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+---
+ emu/heatboard.py | 4 +++-
+ emu/release.py   | 1 +
+ emu/spiboot.py   | 7 ++++++-
+ 3 files changed, 10 insertions(+), 2 deletions(-)
+
+diff --git a/emu/heatboard.py b/emu/heatboard.py
+index fc1502b..a158dea 100644
+--- a/emu/heatboard.py
++++ b/emu/heatboard.py
+@@ -25,7 +25,9 @@ def install(m):
+     m.ensure(DSPI1_SR)
+     m.uc.hook_add(UC_HOOK_MEM_READ, dspi1_sr, begin=DSPI1_SR, end=DSPI1_SR + 3)
+ 
+-    # Nothing writable is assumed at address 0. OS 1.02 copies element 0 of a
++    # Address 0 is not RAM: the audio interrupt reads a byte there (0x400a3f52),
++    # so something sits on that bus. It reads as zero here, and writes are lost;
++    # what the board really returns is not known. OS 1.02 copies element 0 of a
+     # still-empty menu list while building the settings menu (0x400698be); its
+     # stale "reference count" pointer is -1, so the count it adjusts is at 3.
+     # In plain memory that count reaches one and the OS calls through zero.
+diff --git a/emu/release.py b/emu/release.py
+index 40b50a9..2b82e89 100755
+--- a/emu/release.py
++++ b/emu/release.py
+@@ -68,6 +68,7 @@ PRODUCTS = {
+     (0x0D, 0x08): ('Digitone', 'dn1'),
+     (0x11, 0x0C): ('Model:Cycles', 'mc'),
+     (0x0F, 0x0A): ('Model:Samples', 'ms'),
++    (0x13, 0x0E): ('Analog Heat +FX', 'ahfx'),
+ }
+ 
+ KNOWN, UNTESTED, UNSUPPORTED = 'known', 'untested', 'unsupported'
+diff --git a/emu/spiboot.py b/emu/spiboot.py
+index d3a15ee..82f136b 100644
+--- a/emu/spiboot.py
++++ b/emu/spiboot.py
+@@ -12,7 +12,12 @@ def install(m, syx_path):
+     try:
+         dev, _ = device.identify(syx_path)
+     except device.DeviceError:
+-        dev = None
++        # A patched image is in no device file: go by its SysEx product byte.
++        with open(syx_path, 'rb') as f:
++            head = f.read(5)
++        dev = next((d for d in device.load_all()
++                    if head[:4] == b'\xf0\x00\x20\x3c'
++                    and d.sysex_id == head[4]), None)
+     at = getattr(dev, 'container_at', None) or CONTAINER_AT
+     m.mmio.pop(DSPI0 + 0x2C, None)
+     flash = SpiFlash(flash_image(syx_path, container_at=at))
+-- 
+2.43.0
+
+
+From 619e4bf6ad2680cfc88e70868a82fb20cd45a46d Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 27 Dec 2026 11:04:23 +0000
+Subject: [PATCH 5/5] Model the Analog Heat +FX's 2 MB SPI flash
+
+The part (W25Q16JV) is named in the device file; other devices keep the
+S25FL127S model.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+---
+ devices/analog-heat-fx.toml |  2 ++
+ emu/bootrom.py              | 24 ++++++++++++++++--------
+ emu/device.py               |  5 ++++-
+ emu/fwcheck.py              |  1 +
+ emu/spiboot.py              |  7 +++++--
+ 5 files changed, 28 insertions(+), 11 deletions(-)
+
+diff --git a/devices/analog-heat-fx.toml b/devices/analog-heat-fx.toml
+index 9ad47a5..bb43399 100644
+--- a/devices/analog-heat-fx.toml
++++ b/devices/analog-heat-fx.toml
+@@ -21,6 +21,8 @@ encoders = 0
+ # The bootstrap reads the OS container at 0x10000 (measured by running it).
+ [boot]
+ container_at = 0x10000
++# 2 MB, reported by the owner of the unit.
++flash_part = "w25q16jv"
+ 
+ # The OS's stack top is 0x44000000 and its uncached window starts there.
+ [memory]
+diff --git a/emu/bootrom.py b/emu/bootrom.py
+index 6368ae8..11e73ae 100644
+--- a/emu/bootrom.py
++++ b/emu/bootrom.py
+@@ -81,6 +81,13 @@ DDRMC = 0xFC0B8000
+ # RDID: manufacturer 0x01, device 0x2018, then the S25FL127S ID-CFI length
+ # and a uniform 256 KB sector architecture, family 0x80.
+ FLASH_ID = bytes((0x01, 0x20, 0x18, 0x4D, 0x00, 0x80))
++# [boot] flash_part in a device file: (size, RDID bytes, program page, bytes
++# erased by D8h). The default is the part above. The W25Q16JV is from its
++# datasheet (-IQ/-IN device id).
++FLASH_PARTS = {
++    None: (FLASH_SIZE, FLASH_ID, 512, 0x40000),
++    'w25q16jv': (2 * MB, bytes((0xEF, 0x40, 0x15)), 256, 0x10000),
++}
+ # WDEBUG's second word (MCF54418RM Table 3-17).
+ WDEBUG_EXT = bytes((0x00, 0x03))
+ 
+@@ -101,9 +108,9 @@ def bootstrap_image(section):
+ class SpiFlash:
+     """A serial NOR flash on a chip select."""
+ 
+-    PAGE = 512
+-
+-    def __init__(self, data=None, size=FLASH_SIZE):
++    def __init__(self, data=None, size=None, part=None):
++        part_size, self.ident, self.page, self.block = FLASH_PARTS[part]
++        size = part_size if size is None else size
+         self.mem = bytearray(b'\xff' * size) if data is None else bytearray(data)
+         if len(self.mem) < size:
+             self.mem += b'\xff' * (size - len(self.mem))
+@@ -131,7 +138,7 @@ class SpiFlash:
+         if self.cmd in (0x02, 0x12) and self.prog:
+             addr, data = self.prog
+             for i, b in enumerate(data):
+-                a = (addr & ~(self.PAGE - 1)) | ((addr + i) & (self.PAGE - 1))
++                a = (addr & ~(self.page - 1)) | ((addr + i) & (self.page - 1))
+                 if a < self.size:
+                     self.mem[a] &= b
+             self.writes.append(('program', addr, len(data)))
+@@ -169,7 +176,7 @@ class SpiFlash:
+             self.need -= 1
+             if not self.need and self.cmd in (0xD8, 0xDC, 0x20, 0x21):
+                 if self.wel:
+-                    self._erase(self.addr, 0x40000 if self.cmd in (0xD8, 0xDC)
++                    self._erase(self.addr, self.block if self.cmd in (0xD8, 0xDC)
+                                 else 0x1000)
+             return 0xFF
+         if self.dummy:
+@@ -182,7 +189,7 @@ class SpiFlash:
+             self.reads[a >> 16] += 1
+             return self.mem[a]
+         if cmd == 0x9F:
+-            b = FLASH_ID[self.pos] if self.pos < len(FLASH_ID) else 0xFF
++            b = self.ident[self.pos] if self.pos < len(self.ident) else 0xFF
+             self.pos += 1
+             return b
+         if cmd == 0x05:
+@@ -593,7 +600,7 @@ UPDATER_ID, UPDATER_IMAGE = 4, 0x80000408
+ def boot(syx_path, bootstrap_section, main_image, *, ddr=128 * MB,
+          limit=400_000_000, chunk=2_000_000, on_machine=None, trace=None,
+          mode=0, held=None, ui_card=4, straps=None, groups=6,
+-         container_at=CONTAINER_AT):
++         container_at=CONTAINER_AT, flash_part=None):
+     """Run the bootstrap from its reset vector until it jumps into DDR.
+ 
+     The bootstrap loads the updater (section id 4) over itself in SRAM and
+@@ -631,7 +638,8 @@ def boot(syx_path, bootstrap_section, main_image, *, ddr=128 * MB,
+                 skipped.extend(upd_wdebug)
+             m.uc.hook_add(UC_HOOK_CODE, patch_updater, begin=upd_entry,
+                           end=upd_entry)
+-    flash = SpiFlash(flash_image(syx_path, container_at=container_at))
++    flash = SpiFlash(flash_image(syx_path, size=FLASH_PARTS[flash_part][0],
++                                 container_at=container_at), part=flash_part)
+     # The flash answers on PCS1: every frame the bootstrap sends selects it.
+     dspi = Dspi(m, devices={FLASH_PCS: flash})
+     hw = BootHardware(m, straps=straps)
+diff --git a/emu/device.py b/emu/device.py
+index f959344..6f658dd 100644
+--- a/emu/device.py
++++ b/emu/device.py
+@@ -81,7 +81,7 @@ class Device:
+                  sysex_id=None, os_stream_id=None, card_ekfs=True,
+                  panel_kind=None, encoder_counts=1, ddr_bytes=None,
+                  ui_card=None, straps=None, pads=None, encoder_labels=None,
+-                 container_at=None):
++                 container_at=None, flash_part=None):
+         self.name = name
+         self.short = short
+         # [card] ekfs: whether the +Drive carries an ekFS sample volume that
+@@ -152,6 +152,8 @@ class Device:
+         # OS container (emu/bootrom.py). None is the Digitakt's and
+         # Digitone's 0x80000; the Models' bootstrap reads it at 0x20000.
+         self.container_at = container_at
++        # [boot] flash_part: a key of emu/bootrom.py FLASH_PARTS, or None.
++        self.flash_part = flash_part
+         # [panel.pads]: velocity pads, button code -> the ADC channel the
+         # firmware reads it on (the Model:Cycles and Model:Samples; see
+         # emu/modelboard.py). A pad code is a button code with no wire
+@@ -268,6 +270,7 @@ def load(path):
+         ui_card=_byte(raw.get('boot', {}), 'ui_card', path),
+         straps=_straps(raw.get('boot', {}), path),
+         container_at=_flash_offset(raw.get('boot', {}), 'container_at', path),
++        flash_part=raw.get('boot', {}).get('flash_part'),
+         pads=_pads(panel, path),
+         encoder_labels={int(k): str(v) for k, v in
+                         panel.get('encoder_labels', {}).items()},
+diff --git a/emu/fwcheck.py b/emu/fwcheck.py
+index bce055a..9ba9165 100644
+--- a/emu/fwcheck.py
++++ b/emu/fwcheck.py
+@@ -276,6 +276,7 @@ def check_bootloader(paths, device, stage, handoff_path):
+                      ui_card=device.ui_card if device.ui_card is not None
+                      else 4, straps=device.straps,
+                      groups=device.button_groups(),
++                     flash_part=device.flash_part,
+                      container_at=device.container_at
+                      if device.container_at is not None
+                      else bootrom.CONTAINER_AT)
+diff --git a/emu/spiboot.py b/emu/spiboot.py
+index 82f136b..d3ab9f3 100644
+--- a/emu/spiboot.py
++++ b/emu/spiboot.py
+@@ -8,7 +8,8 @@ bootstrap, so the same model serves the OS unchanged. Writes stay in memory.
+ 
+ def install(m, syx_path):
+     from emu import device
+-    from emu.bootrom import CONTAINER_AT, DSPI0, FLASH_PCS, Dspi, SpiFlash, flash_image
++    from emu.bootrom import (CONTAINER_AT, DSPI0, FLASH_PARTS, FLASH_PCS, Dspi,
++                             SpiFlash, flash_image)
+     try:
+         dev, _ = device.identify(syx_path)
+     except device.DeviceError:
+@@ -19,8 +20,10 @@ def install(m, syx_path):
+                     if head[:4] == b'\xf0\x00\x20\x3c'
+                     and d.sysex_id == head[4]), None)
+     at = getattr(dev, 'container_at', None) or CONTAINER_AT
++    part = getattr(dev, 'flash_part', None)
+     m.mmio.pop(DSPI0 + 0x2C, None)
+-    flash = SpiFlash(flash_image(syx_path, container_at=at))
++    flash = SpiFlash(flash_image(syx_path, size=FLASH_PARTS[part][0],
++                                 container_at=at), part=part)
+     dspi = Dspi(m, devices={FLASH_PCS: flash})
+     # The bootstrap leaves the module running.
+     dspi.mcr = 0x80000000
+-- 
+2.43.0
+
