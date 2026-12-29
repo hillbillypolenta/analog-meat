@@ -23,13 +23,14 @@ Also:
 - **Delay optimised for live performance** Only the limiter (its look-ahead) and SONIC MAX's PHASE add any delay, 4.3 ms at most for the two together.
 - **A load meter** that a PC can read over USB (elekloader/digihealth)
 
-The controls are explained in the [manual](docs/manual.md).
+The controls are explained in the [manual](docs/manual.md), and the CC and NRPN numbers are in the [MIDI list](docs/midi.md).
 
 ## Before you start
 
 - **This is unofficial, and you use it at your own risk.** It has run on one real Analog Heat +FX. It can't be promised to work on yours, and installing modified firmware may affect your warranty.
 - **Practise the recovery first.** If a build doesn't start, the way back is the startup menu, and that needs a DIN MIDI interface. See [installing](docs/installing.md).
 - **Back up your presets.** Delay, reverb, chorus, bits, warble, the stock compressor and bass focus are gone, and so are their settings in your presets.
+- **Don't count on Overbridge.** It can still see the box, but it has no awareness of the custom firmware, so none of its features really work.
 - The bootstrap, the updater and the FPGA image are never changed.
 
 ## Build it
@@ -62,7 +63,7 @@ Next: [install it](docs/installing.md), then read the [manual](docs/manual.md).
 | `tests/` | PC tests of the sound: `python3 tests/run.py` |
 | `docs/index.html` | the web builder, with `builder.js`, `elektron.js` and `patch.json` |
 | `tools/` | `healthlog.py` reads the load meter; `check.py` tests a build in an emulator |
-| `docs/` | [manual](docs/manual.md), [installing](docs/installing.md), [developing](docs/developing.md), [notes on OS 1.02](docs/os102.md) |
+| `docs/` | [manual](docs/manual.md), [MIDI](docs/midi.md), [installing](docs/installing.md), [developing](docs/developing.md), [notes on OS 1.02](docs/os102.md) |
 
 ## Licence and credits
 
