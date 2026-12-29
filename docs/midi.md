@@ -47,7 +47,7 @@ CCs go to MIDI CH FX, NRPNs to MIDI CH MAIN. The NRPN column is MSB / LSB. Numbe
 
 | Knob | CC | NRPN | Values |
 |---|---|---|---|
-| THR | 20 | 2 / 20 | 0 to 126, see the note below |
+| THR | 20 | 2 / 20 | 0 to 127 |
 | ATK | 21 | 2 / 21 | 0 to 5: 0.1, 0.3, 1, 3, 10, 30 ms |
 | REL | 22 | 2 / 22 | 0 to 4: 0.1, 0.3, 0.6, 1.2 s, Auto |
 | MUP | 23 | 2 / 23 | 0 to 127 |
@@ -91,7 +91,7 @@ CCs go to MIDI CH FX, NRPNs to MIDI CH MAIN. The NRPN column is MSB / LSB. Numbe
 | Knob | CC | NRPN | Values |
 |---|---|---|---|
 | GAIN | 12 | 2 / 12 | 0 to 127 |
-| CEIL | 13 | 2 / 13 | 0 to 126, see the note below |
+| CEIL | 13 | 2 / 13 | 0 to 127 |
 | REL | 14 | 2 / 14 | 0 to 5: Auto, 20, 50, 100, 200, 400 ms |
 | LOOK | 15 | 2 / 15 | 0 to 2: 0.5, 1, 2 ms |
 
@@ -99,8 +99,7 @@ CCs go to MIDI CH FX, NRPNs to MIDI CH MAIN. The NRPN column is MSB / LSB. Numbe
 
 - **Where the last column shows 0 to 127,** the values cover the knob's whole range, which is in the [manual](manual.md).
 - **Lists take only the values shown.** Anything higher is ignored, so limit the range on your controller, or most of its travel does nothing.
-- **127 on GLUE's THR and the limiter's CEIL:** both start half a step off, and then CC 127 is ignored. Use 126, or send 127 as an NRPN.
-- **Fine CCs** add in-between steps to three knobs. Send them after the main CC. NRPNs have fine steps too, with data entry LSB (CC 38).
+- **Fine CCs** add in-between steps to three knobs. Send them after the main CC. NRPNs have fine steps too, with data entry LSB (CC 38). At 127, leave that LSB at 0, or the value is ignored.
 - **There is no MIDI number** for switching an effect on or off, for the chain order, or for the SPECTRUM and LOUDNESS screens.
 - CC 25 and CC 114 on the FX channel (stock's compressor side-chain source and delay mode) do nothing now.
 

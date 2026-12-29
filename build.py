@@ -165,7 +165,9 @@ def effect_patches(sym):
         (0x40041F16, bytes.fromhex('4feffff448d7001c'),
          bytes.fromhex('4ef9') + be32(sym['kit_read']) + NOP, 'preset reader'),
         (0x40040E7C, bytes.fromhex('356b0122011e'),
-         bytes.fromhex('4eb9') + be32(sym['kit_store']), 'preset writer')]
+         bytes.fromhex('4eb9') + be32(sym['kit_store']), 'preset writer'),
+        (0x400821FE, bytes.fromhex('80832f002f05'),
+         bytes.fromhex('4eb9') + be32(sym['cc_value']), 'MIDI: CC 127 is the top')]
     # The meters: a copy of each block that goes out, the measuring in the main
     # task's idle loop, and screens that go before the OS's pages.
     out += [
