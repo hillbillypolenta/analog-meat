@@ -225,6 +225,28 @@ kit_store:
         move.w  290(%a3),286(%a2)
         move.w  #MARK+MARK_GEQ+MARK_GLUE+MARK_SMAX+MARK_LIMIT+MARK_WIDTH+MARK_TRANS+MARK_DYN,32(%a2)
         rts
+
+| A MIDI CC sets half of a value and keeps the other half (d0, new half in d3,
+| d5 = parameter id). On a knob between two steps, CC 127 then came out just
+| above the top, and the OS dropped it. Our knobs stop at the top instead.
+| Called over `or.l d3,d0` and the pushes of d0 and d5.
+        .equ    FIRST_ID, 84
+        .equ    LAST_ID,  128
+        .equ    KNOB_TOP, 0x7f00
+        .globl  cc_value
+cc_value:
+        move.l  (%sp)+,%a0
+        or.l    %d3,%d0
+        cmp.l   #KNOB_TOP,%d0
+        jls     1f
+        move.l  %d5,%d1
+        sub.l   #FIRST_ID,%d1
+        cmp.l   #LAST_ID-FIRST_ID,%d1
+        jhi     1f
+        move.l  #KNOB_TOP,%d0
+1:      move.l  %d0,-(%sp)
+        move.l  %d5,-(%sp)
+        jmp     (%a0)
         .balign 4
         .endif
 

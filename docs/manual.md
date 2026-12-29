@@ -4,6 +4,7 @@
 - [TRANSIENTS](#transients), [G-EQ](#g-eq), [GLUE](#glue), [WIDTH](#width), [DYNAMIC EQ](#dynamic-eq), [SONIC MAX](#sonic-max), [LIMITER](#limiter)
 - [SPECTRUM and LOUDNESS](#spectrum-and-loudness)
 - [Output level](#output-level)
+- [MIDI and Overbridge](#midi-and-overbridge)
 
 ## The chain
 
@@ -247,3 +248,9 @@ VOLUME and OUTPUT GAIN are in SETTINGS, PRESET CONFIG, and belong to the preset.
 - TR.PEAK at 0 or above means the output clips or is about to.
 - To make it louder without clipping, use the limiter's GAIN.
 - In analog mode there is no digital sound, so the meters show nothing new.
+
+## MIDI and Overbridge
+
+Every knob of the new effects has a CC and an NRPN number, listed in [MIDI](midi.md). PARAM INPUT in the MIDI settings must be on.
+
+Overbridge can still see the box, but it has no awareness of the custom firmware, so none of its features really work.
